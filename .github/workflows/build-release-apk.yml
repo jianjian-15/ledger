@@ -76,12 +76,12 @@ jobs:
       - name: Create temporary test signing key
         run: |
           mkdir -p secrets
-          keytool -genkeypair -v \
+          keytool -genkeypair \
             -keystore secrets/release.keystore \
             -alias ledger-release \
             -keyalg RSA -keysize 2048 \
             -validity 10000 \
-            -storepass dummy -keypass dummy \
+            -storepass ci-test-password -keypass ci-test-password \
             -dname "CN=Qingji CI Test,OU=App,O=Qingji,C=CN"
 
       - name: Sign and verify APK
@@ -89,8 +89,8 @@ jobs:
           apksigner sign \
             --ks secrets/release.keystore \
             --ks-key-alias ledger-release \
-            --ks-pass pass:dummy \
-            --key-pass pass:dummy \
+            --ks-pass pass:ci-test-password \
+            --key-pass pass:ci-test-password \
             --out apk/app-release-signed.apk \
             apk/app-release-aligned.apk
           apksigner verify --verbose --print-certs apk/app-release-signed.apk
