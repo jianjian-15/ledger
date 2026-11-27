@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   build-release-apk:
     runs-on: ubuntu-latest
@@ -18,33 +21,28 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: 'gradle'
+          cache: gradle
 
-      - name: Create local.properties for SDK
-        run: |
-          # GitHub Actions sets ANDROID_HOME, ANDROID_SDK_ROOT, ANDROID_BUILD_TOOLS_ROOT
-          echo "sdk.dir=$ANDROID_HOME" > local.properties
-          cat local.properties
-
-      - name: Setup Android SDK (if not auto-set)
-        if: ${{ !env.ANDROID_HOME }}
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          platform: 'android-34'
-          build-tools: '35.0.0'
-          NDK: '27.3.13748665'
+          packages: 'platforms;android-34 build-tools;35.0.0'
+
+      - name: Create local.properties for SDK
+        run: echo "sdk.dir=${ANDROID_HOME}" > local.properties
 
       - name: Grant execute permission to Gradle wrapper
         run: chmod +x gradlew
 
       - name: Build Release APK
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
 
-      - name: Upload Unaligned Release APK
+      - name: Upload unsigned Release APK
         uses: actions/upload-artifact@v4
         with:
           name: app-release-unsigned
           path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
           retention-days: 7
 
   sign-apk:
@@ -64,44 +62,43 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Set up Android Build Tools (apksigner)
+      - name: Set up Android Build Tools
         uses: android-actions/setup-android@v3
         with:
-          build-tools: '35.0.0'
+          packages: 'build-tools;35.0.0'
 
-      - name: Zipalign APK
+      - name: Align APK
         run: |
-          if [ -x "$(which zipalign)" ]; then
-            zipalign -v 4 apk/app-release-unsigned.apk apk/app-release-aligned.apk
-            mv apk/app-release-aligned.apk apk/app-release-aligned.apk
-          else
-            # Fallback: use build-tools path
-            cp apk/app-release-unsigned.apk apk/app-release-aligned.apk
-          fi
+          zipalign -v -p 4 \
+            apk/app-release-unsigned.apk \
+            apk/app-release-aligned.apk
 
-      - name: Sign APK (No credentials in this demo)
+      - name: Create temporary test signing key
         run: |
-          mkdir -p ./secrets
-          echo "GENERATING_INTENTIONALLY_DEMO_ONLY_APK" > ./secrets/README.md
-          # Create a test keystore for demonstration (DO NOT USE IN PRODUCTION)
-          keytool -genkey -v -keystore ./secrets/release.keystore \
-            -alias ledger-release -keyalg RSA -keysize 2048 \
-            -validity 10000 -storepass dummy -keypass dummy \
-            -dname "CN=Qingji Release,OU=App,O=Qingji,C=CN"
-          ls -lh ./secrets/release.keystore
+          mkdir -p secrets
+          keytool -genkeypair -v \
+            -keystore secrets/release.keystore \
+            -alias ledger-release \
+            -keyalg RSA -keysize 2048 \
+            -validity 10000 \
+            -storepass dummy -keypass dummy \
+            -dname "CN=Qingji CI Test,OU=App,O=Qingji,C=CN"
 
-          # Sign the aligned APK
-          apksigner sign --ks ./secrets/release.keystore \
-            --ks-key-alias ledger-release --ks-pass pass:dummy \
+      - name: Sign and verify APK
+        run: |
+          apksigner sign \
+            --ks secrets/release.keystore \
+            --ks-key-alias ledger-release \
+            --ks-pass pass:dummy \
             --key-pass pass:dummy \
-            --out apk/app-release-signed.apk apk/app-release-aligned.apk
-
-          # Verify signature
+            --out apk/app-release-signed.apk \
+            apk/app-release-aligned.apk
           apksigner verify --verbose --print-certs apk/app-release-signed.apk
 
-      - name: Upload Signed APK
+      - name: Upload signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-signed
+          name: app-release-signed-ci-test-key
           path: apk/app-release-signed.apk
+          if-no-files-found: error
           retention-days: 7
