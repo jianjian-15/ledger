@@ -1,0 +1,60 @@
+# ============================================================
+# .gitignore - AutoBooking 项目
+# ============================================================
+
+# --------------- 构建产物 ---------------
+*.apk
+*.aab
+*.ap_
+*.dex
+build/
+app/build/
+gradle-app.setting
+.gradle/
+
+# --------------- 签名与敏感信息 ---------------
+local.properties
+keystore/
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# --------------- IDE ---------------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+gen/
+out/
+
+# --------------- Kotlin / Java ---------------
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.war
+*.ear
+*.nar
+hs_err_pid*
+replay_pid*
+
+# --------------- 日志 ---------------
+*.log
+logs/
+
+# --------------- OS ---------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# --------------- 本项目产出 ---------------
+operit2/

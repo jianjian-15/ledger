@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">轻记</string>
+    <string name="accessibility_service_description">仅在你主动开启后读取微信、支付宝和淘宝的交易详情，生成本地待确认账单；不会自动付款或确认入账。</string>
+</resources>
