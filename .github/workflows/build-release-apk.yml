@@ -69,7 +69,7 @@ jobs:
 
       - name: Align APK
         run: |
-          zipalign -v -p 4 \
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -v -p 4 \
             apk/app-release-unsigned.apk \
             apk/app-release-aligned.apk
 
